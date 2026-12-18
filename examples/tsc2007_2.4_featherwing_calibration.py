@@ -25,12 +25,14 @@ and printed to the REPL. If True, the values are only printed to the REPL.
 Default value is False.
 """
 
+import sys
 import time
 
 import adafruit_ili9341
 import board
 import displayio
 import fourwire
+import supervisor
 import terminalio
 import vectorio
 from adafruit_display_text.label import Label
@@ -54,7 +56,11 @@ class Colors:
     WHITE = 0xFFFFFF  # Text
 
 
-displayio.release_displays()
+# Release any display and its resources kept from an earlier run.
+if sys.implementation.version[0] < 11:
+    displayio.release_displays()
+elif supervisor.runtime.display:
+    supervisor.runtime.display.deinit()
 
 # Use Hardware SPI
 spi = board.SPI()
@@ -67,6 +73,9 @@ display_height = 240
 
 display_bus = fourwire.FourWire(spi, command=tft_dc, chip_select=tft_cs)
 display = adafruit_ili9341.ILI9341(display_bus, width=display_width, height=display_height)
+# Show the REPL and errors on this display.
+if sys.implementation.version[0] >= 11:
+    supervisor.runtime.display = display
 i2c = board.STEMMA_I2C()
 irq_dio = None
 tsc = adafruit_tsc2007.TSC2007(

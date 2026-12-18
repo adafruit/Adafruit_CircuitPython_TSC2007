@@ -3,15 +3,22 @@
 # SPDX-License-Identifier: Unlicense
 
 
+import sys
+
 import board
 import displayio
 import fourwire
+import supervisor
 from adafruit_hx8357 import HX8357
 
 import adafruit_tsc2007
 
 # Initialize the Display
-displayio.release_displays()
+# Release any display and its resources kept from an earlier run.
+if sys.implementation.version[0] < 11:
+    displayio.release_displays()
+elif supervisor.runtime.display:
+    supervisor.runtime.display.deinit()
 
 spi = board.SPI()
 tft_cs = board.D9
@@ -19,6 +26,9 @@ tft_dc = board.D10
 
 display_bus = fourwire.FourWire(spi, command=tft_dc, chip_select=tft_cs)
 display = HX8357(display_bus, width=480, height=320)
+# Show the REPL and errors on this display.
+if sys.implementation.version[0] >= 11:
+    supervisor.runtime.display = display
 
 # Use for I2C
 i2c = board.I2C()  # uses board.SCL and board.SDA
